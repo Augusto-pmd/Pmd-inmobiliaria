@@ -7,6 +7,7 @@ import type { PropertyType, Operation } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Label, Input, Textarea, Select } from "@/components/ui/Field";
 import { CheckIcon } from "@/components/icons";
+import { IS_STATIC_DEMO } from "@/lib/static";
 
 type Status = "idle" | "loading" | "success" | "error";
 
@@ -27,6 +28,13 @@ export function ValuationForm({ className }: ValuationFormProps) {
     event.preventDefault();
     setStatus("loading");
     setError(null);
+
+    // Modo demo estático: sin backend, confirmamos localmente.
+    if (IS_STATIC_DEMO) {
+      event.currentTarget.reset();
+      setStatus("success");
+      return;
+    }
 
     const formData = new FormData(event.currentTarget);
     const payload = {

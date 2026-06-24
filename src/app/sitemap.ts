@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/constants";
 import { getAllPropertySlugs } from "@/lib/properties";
 
+// Permite el export estático (GitHub Pages) además del build dinámico.
+export const dynamic = "force-static";
+
 /**
  * Sitemap del sitio: páginas estáticas + fichas de propiedades.
  */

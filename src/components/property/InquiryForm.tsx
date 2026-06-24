@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "../ui/Button";
 import { Input, Label, Textarea } from "../ui/Field";
 import { CheckIcon } from "../icons";
+import { IS_STATIC_DEMO } from "@/lib/static";
 
 type Status = "idle" | "loading" | "success" | "error";
 
@@ -29,6 +30,12 @@ export function InquiryForm({
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("loading");
+
+    // Modo demo estático: sin backend, confirmamos localmente.
+    if (IS_STATIC_DEMO) {
+      setStatus("success");
+      return;
+    }
 
     try {
       const res = await fetch("/api/inquiries", {

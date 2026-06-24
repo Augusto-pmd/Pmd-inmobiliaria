@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Label, Input, Textarea } from "@/components/ui/Field";
 import { CheckIcon } from "@/components/icons";
+import { IS_STATIC_DEMO } from "@/lib/static";
 
 type Status = "idle" | "loading" | "success" | "error";
 
@@ -25,6 +26,13 @@ export function ContactForm({ propertyId, className }: ContactFormProps) {
     event.preventDefault();
     setStatus("loading");
     setError(null);
+
+    // Modo demo estático: sin backend, confirmamos localmente.
+    if (IS_STATIC_DEMO) {
+      event.currentTarget.reset();
+      setStatus("success");
+      return;
+    }
 
     const formData = new FormData(event.currentTarget);
     const payload = {

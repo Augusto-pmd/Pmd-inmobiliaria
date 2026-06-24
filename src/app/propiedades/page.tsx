@@ -15,6 +15,8 @@ import { PropertyFilters } from "@/components/property/PropertyFilters";
 import { PropertyGrid } from "@/components/property/PropertyGrid";
 import { Pagination } from "@/components/property/Pagination";
 import { SortSelect } from "@/components/property/SortSelect";
+import { ClientCatalog } from "@/components/property/ClientCatalog";
+import { IS_STATIC_DEMO } from "@/lib/static";
 
 export const metadata: Metadata = { title: "Propiedades" };
 
@@ -74,6 +76,41 @@ export default async function PropiedadesPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  // En modo demo estático (GitHub Pages) no hay servidor que filtre por
+  // searchParams: traemos todas las propiedades y delegamos el filtrado al
+  // cliente. Importante: NO accedemos a `searchParams` acá, para que la página
+  // pueda exportarse como estática. En el despliegue dinámico se filtra en el
+  // servidor (más eficiente).
+  if (IS_STATIC_DEMO) {
+    const all = await getProperties({ perPage: 1000 });
+    return (
+      <div className="container-site py-10 lg:py-14">
+        <header className="mb-8 animate-fade-up">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+            Catálogo
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">
+            Propiedades
+          </h1>
+          <p className="mt-2 text-sm text-ink-500">
+            Explorá nuestra selección de propiedades.
+          </p>
+        </header>
+
+        <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-8">
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <Suspense fallback={null}>
+              <PropertyFilters />
+            </Suspense>
+          </aside>
+          <Suspense fallback={null}>
+            <ClientCatalog allProperties={all.items} />
+          </Suspense>
+        </div>
+      </div>
+    );
+  }
+
   const sp = await searchParams;
   const filters = parseFilters(sp);
   const { items, total, page, totalPages } = await getProperties(filters);

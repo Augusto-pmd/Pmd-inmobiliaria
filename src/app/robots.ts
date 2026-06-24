@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/constants";
 
+// Permite el export estático (GitHub Pages) además del build dinámico.
+export const dynamic = "force-static";
+
 /**
  * robots.txt: permite el rastreo completo y expone el sitemap.
  */
