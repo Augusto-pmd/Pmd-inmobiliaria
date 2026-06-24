@@ -1,0 +1,153 @@
+// Esquema de base de datos — PMD Arquitectura Inmobiliaria
+//
+// Para desarrollo usamos SQLite (sin servidor externo, corre out-of-the-box).
+// Para producción: cambiar provider a "postgresql" y ajustar DATABASE_URL.
+// El modelo está pensado para ser portable entre ambos motores (los campos
+// "json" se guardan como String serializado para compatibilidad con SQLite).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Operación comercial de la propiedad
+enum Operation {
+  VENTA
+  ALQUILER
+  ALQUILER_TEMPORAL
+}
+
+/// Tipo de propiedad
+enum PropertyType {
+  CASA
+  DEPARTAMENTO
+  PH
+  TERRENO
+  LOCAL
+  OFICINA
+  GALPON
+  CAMPO
+  COCHERA
+}
+
+/// Estado de disponibilidad
+enum PropertyStatus {
+  DISPONIBLE
+  RESERVADA
+  VENDIDA
+  ALQUILADA
+}
+
+/// Moneda
+enum Currency {
+  USD
+  ARS
+}
+
+model Property {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String
+
+  type        PropertyType
+  operation   Operation
+  status      PropertyStatus @default(DISPONIBLE)
+  featured    Boolean        @default(false)
+
+  // Precio
+  price       Float
+  currency    Currency @default(USD)
+  expenses    Float?   // expensas mensuales (ARS)
+
+  // Ubicación
+  address      String
+  neighborhood String
+  city         String
+  province     String  @default("Buenos Aires")
+  zipCode      String?
+  latitude     Float?
+  longitude    Float?
+
+  // Características
+  bedrooms     Int?
+  bathrooms    Int?
+  garages      Int?
+  coveredArea  Float?  // m² cubiertos
+  totalArea    Float?  // m² totales
+  rooms        Int?    // ambientes
+  yearBuilt    Int?
+  orientation  String? // N, S, E, O, NE, etc.
+
+  // Datos serializados (JSON string para compatibilidad SQLite/Postgres)
+  amenities    String  @default("[]") // string[] — ej: ["Pileta", "Parrilla"]
+  images       String  @default("[]") // {url,alt}[]
+
+  // Relaciones
+  agent        Agent?     @relation(fields: [agentId], references: [id])
+  agentId      String?
+  inquiries    Inquiry[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([operation, type, status])
+  @@index([city, neighborhood])
+  @@index([featured])
+}
+
+model Agent {
+  id         String   @id @default(cuid())
+  name       String
+  email      String   @unique
+  phone      String
+  whatsapp   String?
+  photo      String?
+  role       String   @default("Asesor inmobiliario")
+  bio        String?
+  properties Property[]
+  createdAt  DateTime @default(now())
+}
+
+/// Consulta/lead generado desde una ficha de propiedad o el contacto general
+model Inquiry {
+  id         String   @id @default(cuid())
+  name       String
+  email      String
+  phone      String?
+  message    String
+  property   Property? @relation(fields: [propertyId], references: [id])
+  propertyId String?
+  read       Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+
+  @@index([propertyId])
+  @@index([read])
+}
+
+/// Solicitud de tasación de una propiedad del cliente
+model Valuation {
+  id           String   @id @default(cuid())
+  name         String
+  email        String
+  phone        String
+  propertyType PropertyType
+  operation    Operation
+  address      String
+  neighborhood String?
+  city         String?
+  message      String?
+  status       String   @default("PENDIENTE") // PENDIENTE | CONTACTADO | TASADO
+  createdAt    DateTime @default(now())
+}
+
+/// Suscripción a alertas/newsletter
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
